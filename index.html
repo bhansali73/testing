@@ -94,58 +94,67 @@
     </div>
 
     <script>
-    const btn = document.getElementById('saveBtn');
-        const status = document.getElementById('status');
-        const videoElement = document.querySelector('video source');
+        const btn = document.getElementById('saveBtn');
+            const status = document.getElementById('status');
+            const videoElement = document.querySelector('video source');
 
-        // This grabs the path directly from your HTML <source> tag above
-        const videoPath = videoElement.getAttribute('src');
+            // This grabs the path directly from your HTML <source> tag
+            const videoPath = videoElement.getAttribute('src');
 
-        btn.addEventListener('click', async () => {
-            if (!navigator.share) {
-                alert("Web Share API is not supported on this browser. Please use Safari on iPhone.");
-                return;
-            }
-
-            try {
-                btn.disabled = true;
-                status.innerText = "Preparing video...";
-
-                // 1. Fetch the local file into a Blob
-                const response = await fetch(videoPath);
-
-                if (!response.ok) {
-                    throw new Error(`File not found at: ${videoPath}`);
+            btn.addEventListener('click', async () => {
+                // Check support
+                if (!navigator.share) {
+                    alert("Web Share API is not supported on this browser.");
+                    return;
                 }
 
-                const blob = await response.blob();
+                try {
+                    btn.disabled = true;
+                    status.innerText = "Downloading video...";
 
-                // 2. Create file object
-                // We split the path to get the actual filename (e.g., "my_video.mp4")
-                const fileName = videoPath.split('/').pop();
-                const file = new File([blob], fileName, { type: "video/mp4" });
+                    // 1. Fetch the video
+                    const response = await fetch(videoPath);
+                    if (!response.ok) throw new Error("Could not find video file.");
+                    const blob = await response.blob();
 
-                // 3. Share
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    status.innerText = "Select 'Save Video' in menu...";
-                    await navigator.share({
-                        files: [file],
-                        title: 'Saved Video',
-                    });
-                    status.innerText = "Video saved successfully!";
-                } else {
-                    throw new Error("System cannot share this file type.");
+                    // 2. Prepare the file
+                    // Get filename from path (e.g. "my_video.mp4")
+                    const fileName = videoPath.split('/').pop();
+                    const file = new File([blob], fileName, { type: "video/mp4" });
+
+                    // 3. Share
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        status.innerText = "Menu opened. Tap 'Save Video'.";
+
+                        await navigator.share({
+                            files: [file],
+                            title: 'Saved Video',
+                        });
+
+                        status.innerText = "Success!";
+                    }
+
+                } catch (err) {
+                    // IMPROVEMENT: Ignore the error if the user just closed the menu
+                    if (err.name === 'AbortError' || err.message.toLowerCase().includes('cancellation')) {
+                        status.innerText = "Share menu closed.";
+                        console.log("User cancelled the share.");
+                    } else {
+                        // Real error occurred
+                        console.error(err);
+                        status.innerText = "Error: " + err.message;
+                        alert("Error: " + err.message);
+                    }
+                } finally {
+                    btn.disabled = false;
+                    // Clear status after 3 seconds
+                    setTimeout(() => {
+                        if (status.innerText === "Success!" || status.innerText === "Share menu closed.") {
+                            status.innerText = "";
+                        }
+                    }, 3000);
                 }
-
-            } catch (err) {
-                console.error(err);
-                status.innerText = "Error: " + err.message;
-                alert("Failed: " + err.message + "\n\nMake sure you are running this on a Local Server (localhost), not just opening the file directly.");
-            } finally {
-                btn.disabled = false;
-                setTimeout(() => status.innerText = "", 5000);
-            }
-        });
+            });
     </script>
 
 </body>
