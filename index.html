@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Save Video to iPhone Gallery</title>
+    <style>body {
+            font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f2f2f7;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+
+        h2 { margin-top: 0; font-size: 20px; }
+
+        video {
+            width: 100%;
+            border-radius: 16px;
+            margin: 15px 0;
+            background: #000;
+            display: block;
+        }
+
+        .btn {
+            background-color: #007AFF;
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s;
+        }
+        
+        .btn:active { transform: scale(0.98); background-color: #0062cc; }
+        .btn:disabled { background-color: #aaa; opacity: 0.7; }
+
+        .status {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+
+    <div class="card">
+        <h2>Video Downloader</h2>
+    
+        <!-- 
+               IMPORTANT: Replace 'my_video.mp4' with the EXACT name of your file.
+               The path assumes your folder structure is:
+               - index.html
+               - video/
+                 - my_video.mp4
+            -->
+        <video id="videoPreview" controls playsinline>
+            <source src="/video/mov_bbb.mp4" type="video/mp4">
+            Your browser does not support video.
+        </video>
+    
+        <button id="saveBtn" class="btn">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Save to Photos
+        </button>
+    
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+    const btn = document.getElementById('saveBtn');
+        const status = document.getElementById('status');
+        const videoElement = document.querySelector('video source');
+
+        // This grabs the path directly from your HTML <source> tag above
+        const videoPath = videoElement.getAttribute('src');
+
+        btn.addEventListener('click', async () => {
+            if (!navigator.share) {
+                alert("Web Share API is not supported on this browser. Please use Safari on iPhone.");
+                return;
+            }
+
+            try {
+                btn.disabled = true;
+                status.innerText = "Preparing video...";
+
+                // 1. Fetch the local file into a Blob
+                const response = await fetch(videoPath);
+
+                if (!response.ok) {
+                    throw new Error(`File not found at: ${videoPath}`);
+                }
+
+                const blob = await response.blob();
+
+                // 2. Create file object
+                // We split the path to get the actual filename (e.g., "my_video.mp4")
+                const fileName = videoPath.split('/').pop();
+                const file = new File([blob], fileName, { type: "video/mp4" });
+
+                // 3. Share
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    status.innerText = "Select 'Save Video' in menu...";
+                    await navigator.share({
+                        files: [file],
+                        title: 'Saved Video',
+                    });
+                    status.innerText = "Video saved successfully!";
+                } else {
+                    throw new Error("System cannot share this file type.");
+                }
+
+            } catch (err) {
+                console.error(err);
+                status.innerText = "Error: " + err.message;
+                alert("Failed: " + err.message + "\n\nMake sure you are running this on a Local Server (localhost), not just opening the file directly.");
+            } finally {
+                btn.disabled = false;
+                setTimeout(() => status.innerText = "", 5000);
+            }
+        });
+    </script>
+
+</body>
+</html>
