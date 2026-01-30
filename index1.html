@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Video Downloader - Save to iPhone Photos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f9fafb 0%, #e5e7eb 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+            width: 100%;
+            max-width: 448px;
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .video-wrapper {
+            margin-bottom: 24px;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 16px;
+            background: #000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            display: block;
+        }
+
+        .button {
+            width: 100%;
+            background: #3b82f6;
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .button:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .button:active {
+            transform: scale(0.98);
+        }
+
+        .button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .button:disabled:hover {
+            background: #9ca3af;
+            transform: none;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .status {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 14px;
+            color: #6b7280;
+            min-height: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .status.success {
+            color: #10b981;
+            font-weight: 500;
+        }
+
+        .status.error {
+            color: #ef4444;
+            font-weight: 500;
+        }
+
+        .info {
+            margin-top: 16px;
+            padding: 12px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info p {
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+
+        .info p:not(:last-child) {
+            margin-bottom: 4px;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            h2 {
+                font-size: 20px;
+            }
+
+            .button {
+                padding: 14px 20px;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Video Downloader</h2>
+
+        <div class="video-wrapper">
+            <video id="videoPlayer" controls playsinline preload="metadata">
+                <source src="./video/mov_bbb.mp4" type="video/mp4">
+                Your browser does not support video playback.
+            </video>
+        </div>
+
+        <button id="saveButton" class="button">
+            <svg class="icon" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="buttonText">Save to Photos</span>
+        </button>
+
+        <div id="statusMessage" class="status"></div>
+
+        <div class="info">
+            <p>📱 On iPhone: Tap button → Choose "Save Video"</p>
+            <p>⚠️ Place your MP4 file at: video/mov_bbb.mp4</p>
+        </div>
+    </div>
+
+    <script>
+        const saveButton = document.getElementById('saveButton');
+        const buttonText = document.getElementById('buttonText');
+        const statusMessage = document.getElementById('statusMessage');
+        const videoPlayer = document.getElementById('videoPlayer');
+
+        // Get video path from the video element
+        const videoSource = videoPlayer.querySelector('source');
+        const videoPath = videoSource.getAttribute('src');
+
+        function setStatus(message, type = '') {
+            statusMessage.textContent = message;
+            statusMessage.className = `status ${type}`;
+
+            if (message) {
+                statusMessage.classList.add('fade-in');
+            }
+        }
+
+        function setLoading(isLoading) {
+            saveButton.disabled = isLoading;
+            buttonText.textContent = isLoading ? 'Processing...' : 'Save to Photos';
+        }
+
+        async function handleSaveToPhotos() {
+            // Check if Web Share API is supported
+            if (!navigator.share) {
+                alert('Web Share API is not supported on this browser. Please use Safari on iOS 15 or later.');
+                return;
+            }
+
+            try {
+                setLoading(true);
+                setStatus('Preparing video...', '');
+
+                // Fetch the video file
+                const response = await fetch(videoPath);
+
+                if (!response.ok) {
+                    throw new Error('Could not load video file. Please ensure the video exists at: ' + videoPath);
+                }
+
+                const blob = await response.blob();
+
+                // Create a File object with proper metadata for iOS
+                const fileName = videoPath.split('/').pop() || 'video.mp4';
+                const file = new File([blob], fileName, {
+                    type: 'video/mp4',
+                    lastModified: Date.now()
+                });
+
+                // Check if we can share files
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    setStatus('Opening share menu...', '');
+
+                    // Open the native share menu
+                    await navigator.share({
+                        files: [file],
+                        title: 'Save Video',
+                        text: 'Save this video to your gallery'
+                    });
+
+                    setStatus('Video shared successfully!', 'success');
+                } else {
+                    throw new Error('File sharing is not supported on this device. Please use Safari on iOS 15 or later.');
+                }
+
+            } catch (err) {
+                // Handle user cancellation vs actual errors
+                if (err.name === 'AbortError') {
+                    // User cancelled the share
+                    setStatus('Share cancelled', '');
+                    console.log('User cancelled the share.');
+                } else {
+                    // Real error occurred
+                    console.error('Share error:', err);
+                    setStatus('Error: ' + err.message, 'error');
+
+                    // Show alert for critical errors
+                    if (!err.message.includes('cancelled')) {
+                        alert('Error: ' + err.message);
+                    }
+                }
+            } finally {
+                setLoading(false);
+
+                // Clear status after 3 seconds
+                setTimeout(() => {
+                    if (statusMessage.textContent &&
+                        (statusMessage.textContent.includes('successfully') ||
+                            statusMessage.textContent.includes('cancelled'))) {
+                        setStatus('', '');
+                    }
+                }, 3000);
+            }
+        }
+
+        // Add click event listener
+        saveButton.addEventListener('click', handleSaveToPhotos);
+
+        // Log device info for debugging
+        console.log('User Agent:', navigator.userAgent);
+        console.log('Share API supported:', !!navigator.share);
+        console.log('Can share files:', navigator.canShare ? navigator.canShare({ files: [] }) : false);
+
+        // Check if running on iOS
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+
+        console.log('Device: iOS=' + isIOS + ', Safari=' + isSafari);
+
+        if (isIOS && !isSafari) {
+            console.warn('⚠️ For best results, please use Safari browser on iOS');
+        }
+    </script>
+</body>
+
+</html>
